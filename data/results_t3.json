@@ -1,0 +1,124 @@
+{
+  "H2_certificate": {
+    "HLW_optimized": {
+      "E_per_nucleus_Ha": "-0.56954149716768241204",
+      "E_total_Ha": "-1.1390829943353648241",
+      "R_opt_bohr": "1.4139855341150458462",
+      "T_exp": null,
+      "V_exp": null,
+      "binding_energy_De_Ha": "0.13908299433536482407",
+      "c_ion_over_c_cov": null,
+      "virial_2T_plus_V": null,
+      "zeta_opt": "1.1661284116818814527"
+    },
+    "HL_zeta1_R1p64_Ha": "-1.1159695939108972222",
+    "Weinbaum_optimized": {
+      "E_per_nucleus_Ha": "-0.57396855774033654536",
+      "E_total_Ha": "-1.1479371154806730907",
+      "R_opt_bohr": "1.4304240133742328356",
+      "T_exp": "1.1479371154806730907",
+      "V_exp": "-2.2958742309613461814",
+      "binding_energy_De_Ha": "0.14793711548067309071",
+      "c_ion_over_c_cov": "0.264476155969974",
+      "virial_2T_plus_V": "-2.293e-21",
+      "zeta_opt": "1.1937846931212938984"
+    },
+    "sugiura_K_zeta1_R2": "0.18415645713222624874"
+  },
+  "He_hylleraas_3term": {
+    "E_1term_Ha": -2.84765625,
+    "E_1term_exact": "-729/256",
+    "E_3term_Ha": -2.902432028987828,
+    "k_opt_3term": 3.6321353502491744,
+    "virial_2T_plus_V": -4.441096379537157e-10
+  },
+  "London_C6_HH": {
+    "C6_HH_best": "6.4990267054052839764",
+    "convergence": [
+      {
+        "C6_HH_Ha_bohr6": "6.4990265962355973917",
+        "M_basis": 6,
+        "TRK_sum_rule": "1.0",
+        "alpha_0": "4.5"
+      },
+      {
+        "C6_HH_Ha_bohr6": "6.4990267053303998651",
+        "M_basis": 10,
+        "TRK_sum_rule": "1.0",
+        "alpha_0": "4.5"
+      },
+      {
+        "C6_HH_Ha_bohr6": "6.4990267054052839764",
+        "M_basis": 14,
+        "TRK_sum_rule": "1.0",
+        "alpha_0": "4.5"
+      }
+    ],
+    "formula": "C6(H,H) = (3/2) sum_{m,n} g_m g_n / (w_m + w_n) [exact Casimir-Polder]"
+  },
+  "asymptotic_competition_note": {
+    "C6_HH": 6.499026705405284,
+    "Gamma_ball_TF_ref": 1089785.8356404384,
+    "physical_note": "At large R, quantum van der Waals attraction -C6/R^6 (Lieb-Thirring 1986) beats classical TF repulsion +Gamma_2/R^7 (Brezis-Lieb 1979) beyond R_cross ~ Gamma_2 / C6."
+  },
+  "precision_dps": 80,
+  "stability_of_matter_bounds": {
+    "C_LO_used": "1.68 (Lieb-Oxford 1981 proved bound)",
+    "c_TF": "2.8712340001881918159",
+    "formula": "e_BO(Z) >= -(1/lam) * (sqrt(e0)*Z^(7/6) + C_LO/(2*sqrt(c_TF))*Z^(1/2))^2 (exact Young optimization of TF + Lieb-Thirring + Lieb-Oxford + Teller)",
+    "lam_FHJN_2021": "0.77844108627706920333",
+    "note": "Teller's no-binding theorem gives E_TF(R; Z, KZ) >= K * E_TF_atom(Z) = -K * e0 * Z^(7/3), so the TF term alone bounds the entire K-nucleus molecule uniformly in R and K!",
+    "rows": [
+      {
+        "E_TF_atom_Ha": "-0.76874512421366",
+        "LB_LT_FHJN_2021_proved_Ha": "-2.4199469137768",
+        "LB_LT_semiclassical_conjectured_Ha": "-1.8837861042932",
+        "Z": 1
+      },
+      {
+        "E_TF_atom_Ha": "-3.8742326560034",
+        "LB_LT_FHJN_2021_proved_Ha": "-9.1536302092257",
+        "LB_LT_semiclassical_conjectured_Ha": "-7.1255618434482",
+        "Z": 2
+      },
+      {
+        "E_TF_atom_Ha": "-50.288493450526",
+        "LB_LT_FHJN_2021_proved_Ha": "-88.619467547051",
+        "LB_LT_semiclassical_conjectured_Ha": "-68.985034582622",
+        "Z": 6
+      },
+      {
+        "E_TF_atom_Ha": "-165.62111633988",
+        "LB_LT_FHJN_2021_proved_Ha": "-267.75000199092",
+        "LB_LT_semiclassical_conjectured_Ha": "-208.42760240050",
+        "Z": 10
+      },
+      {
+        "E_TF_atom_Ha": "-1539.5253798690",
+        "LB_LT_FHJN_2021_proved_Ha": "-2240.7286947874",
+        "LB_LT_semiclassical_conjectured_Ha": "-1744.2752792225",
+        "Z": 26
+      },
+      {
+        "E_TF_atom_Ha": "-20586.329542682",
+        "LB_LT_FHJN_2021_proved_Ha": "-28094.771864885",
+        "LB_LT_semiclassical_conjectured_Ha": "-21870.124729208",
+        "Z": 79
+      },
+      {
+        "E_TF_atom_Ha": "-52501.743351243",
+        "LB_LT_FHJN_2021_proved_Ha": "-70652.104834388",
+        "LB_LT_semiclassical_conjectured_Ha": "-54998.501235042",
+        "Z": 118
+      }
+    ]
+  },
+  "symbolic": {
+    "dalgarno_lewis_a": "1",
+    "dalgarno_lewis_b": "1/2",
+    "hydrogen_polarizability_exact": "9/2",
+    "virial_expression": "2*T + Vee + Ven + Vnn"
+  },
+  "theorem": "T3",
+  "title": "3D Quantum Born-Oppenheimer Virial Theorem, H2 Binding Certificate, He Benchmark, H-H London C6, and Uniform Stability-of-Matter Lower Bounds"
+}

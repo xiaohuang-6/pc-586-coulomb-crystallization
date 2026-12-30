@@ -1,0 +1,3 @@
+Dual licensing for this repository:
+- Text, proofs, data, and documentation (README.md, proof.md, log.md, data/*.json, trace/*.jsonl): Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/.
+- Code and scripts (scripts/*.py, cpp/*.cpp, verify.sh): Apache License, Version 2.0, https://www.apache.org/licenses/LICENSE-2.0.

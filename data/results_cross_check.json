@@ -1,0 +1,84 @@
+{
+  "arb_vs_cpp_checks": {
+    "T1_B_rel_err": 4.224950730469686e-11,
+    "T1_e0_rel_err": 4.224925456901777e-11,
+    "T3_sugiura_K_rel_err": 3.01434726187202e-16,
+    "T4_E_BCC_0p5_rel_err": 1.5374593339067588e-16,
+    "T4_E_BCC_3p5_rel_err": 2.958822628826845e-16,
+    "T4_E_FCC_0p5_rel_err": 3.075109643379943e-16,
+    "T4_E_FCC_3p5_rel_err": 1.4925033849948174e-16,
+    "T4_E_SC_0p5_rel_err": 1.565183816859962e-16,
+    "T4_E_SC_3p5_rel_err": 1.0705161272124943e-15,
+    "gamma1_sanity_err": 0
+  },
+  "ball_lower_than_all_polyhedra_dual": true,
+  "diatom_2d_summary": {
+    "Gamma_2_best": 513131.736116,
+    "Gamma_2_conv_rel": 0.0010234952333590319,
+    "t_max": 4.5,
+    "tail_fraction": 1.5608764892353848e-13
+  },
+  "lattice_3d_summary": {
+    "BCC": {
+      "N_finest": 40,
+      "drift_dual_last_refinement": 0.002689450420689416,
+      "drift_stress_last_refinement": 7.073082679870246e-05,
+      "gamma_dual": 1189079.89729,
+      "gamma_stress": 1196795.14338,
+      "non_additivity_ratio_dual": 0.7719708046357865,
+      "non_additivity_ratio_stress": 0.7769796730437332,
+      "pairwise_0p5_G2_E7": 1540317.1857658585,
+      "ratio_to_ball": 1.091113371455419,
+      "rel_dual_vs_stress": 0.00648841689297,
+      "vol_check": 0.999267578125
+    },
+    "FCC": {
+      "N_finest": 40,
+      "drift_dual_last_refinement": 0.004573152591519115,
+      "drift_stress_last_refinement": 0.01648567450850427,
+      "gamma_dual": 1167015.34952,
+      "gamma_stress": 1191949.40188,
+      "non_additivity_ratio_dual": 0.7643509263118528,
+      "non_additivity_ratio_stress": 0.780681787791878,
+      "pairwise_0p5_G2_E7": 1526805.697941761,
+      "ratio_to_ball": 1.0708666889895626,
+      "rel_dual_vs_stress": 0.0213656592984,
+      "vol_check": 1.00000976563
+    },
+    "SC": {
+      "N_finest": 40,
+      "drift_dual_last_refinement": 0.001376715276003285,
+      "drift_stress_last_refinement": 0.009763756570076849,
+      "gamma_dual": 1584531.57165,
+      "gamma_stress": 1597039.38316,
+      "non_additivity_ratio_dual": 0.8270894951838169,
+      "non_additivity_ratio_stress": 0.8336182887356474,
+      "pairwise_0p5_G2_E7": 1915792.1614006776,
+      "ratio_to_ball": 1.4539843699829451,
+      "rel_dual_vs_stress": 0.00789369661655,
+      "vol_check": 1
+    }
+  },
+  "ordering_dual": [
+    "FCC",
+    "BCC",
+    "SC"
+  ],
+  "ordering_stress": [
+    "FCC",
+    "BCC",
+    "SC"
+  ],
+  "pairwise_r7_ordering": [
+    "FCC",
+    "BCC",
+    "SC"
+  ],
+  "sphere_1d_check": {
+    "G_ball_arb": 1089785.8356404384,
+    "G_ball_cpp_dual": 1089783.38863,
+    "G_ball_cpp_stress": 1089779.44387,
+    "dual_rel_err": 2.245404884516195e-06,
+    "stress_rel_err": 5.86516196967715e-06
+  }
+}

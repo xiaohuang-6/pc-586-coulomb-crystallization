@@ -1,0 +1,215 @@
+{
+  "brezis_lieb_sphere": {
+    "R0_unit_vol_ball": "0.62035049089940001666800681204777817",
+    "bdy_term_ball": "1124973.6065798100510230522680693996",
+    "beta_ball": "39.404400078805340322670485655275128",
+    "c_ext_ball": "516465.80525813600117312815035534426",
+    "finite_R_checks": [
+      {
+        "B_minus_BX": "1.605950e-05",
+        "E_X_minus_E_atom": "2.906271e-05",
+        "R_phys": "13.2801206550017033",
+        "X_dimless": 15.0,
+        "gamma_ball_eff": "59881.1715499825",
+        "pohozaev_err": "1.761e-23",
+        "ratio_to_limit": "0.0549476508059"
+      },
+      {
+        "B_minus_BX": "2.474394e-07",
+        "E_X_minus_E_atom": "6.660969e-07",
+        "R_phys": "26.5602413100034067",
+        "X_dimless": 30.0,
+        "gamma_ball_eff": "175671.614988292",
+        "pohozaev_err": "1.761e-23",
+        "ratio_to_limit": "0.161198291667"
+      },
+      {
+        "B_minus_BX": "2.508422e-09",
+        "E_X_minus_E_atom": "1.054603e-08",
+        "R_phys": "53.1204826200068133",
+        "X_dimless": 60.0,
+        "gamma_ball_eff": "356010.842906749",
+        "pohozaev_err": "1.761e-23",
+        "ratio_to_limit": "0.326679638571"
+      },
+      {
+        "B_minus_BX": "1.893187e-11",
+        "E_X_minus_E_atom": "1.285469e-10",
+        "R_phys": "106.240965240013627",
+        "X_dimless": 120.0,
+        "gamma_ball_eff": "555450.834763746",
+        "pohozaev_err": "1.761e-23",
+        "ratio_to_limit": "0.509688065855"
+      }
+    ],
+    "gamma_ball_conv_diff": "5.350e-28",
+    "gamma_ball_dual": "1089785.8356404382845956574635359970",
+    "gamma_ball_dual_minus_stress_rel": "7.495e-20",
+    "gamma_ball_stress": "1089785.8356404382845139773921157850",
+    "int_w_ball": "551653.57619750776760052295488874690",
+    "mu_growing_mode": "7.7720018726587655839358241631198532",
+    "ws_convergence": [
+      {
+        "bc_residual": "2.032e-35",
+        "beta": "39.404400078805340322670485701736355",
+        "c_ws_ratio_to_u0": "1.9957554662600722351037785795645140",
+        "gamma_ball_stress": "1089785.8356404382845139773921157838",
+        "r_start": 0.2,
+        "u_R0": "1940.5341886620127845831341604093669"
+      },
+      {
+        "bc_residual": "4.556e-41",
+        "beta": "39.404400078805340322670485701524782",
+        "c_ws_ratio_to_u0": "1.9957554662600722351037785795645145",
+        "gamma_ball_stress": "1089785.8356404382845139773921157845",
+        "r_start": 0.1,
+        "u_R0": "1940.5341886620127845831341604093674"
+      },
+      {
+        "bc_residual": "9.960e-39",
+        "beta": "39.404400078805340322670485655275128",
+        "c_ws_ratio_to_u0": "1.9957554662600722351037785795645149",
+        "gamma_ball_stress": "1089785.8356404382845139773921157850",
+        "r_start": 0.05,
+        "u_R0": "1940.5341886620127845831341604093678"
+      }
+    ]
+  },
+  "neutral_atom": {
+    "B": "1.588071022611375312718665019121280157803",
+    "B_conv_diff": "1.685e-20",
+    "a_S": "13.27097384802771490673287511669751864267",
+    "a_S_conv_diff": "3.519e-11",
+    "b1": "0.8853413770001135558090317826679323652973",
+    "barrier_verified_samples": [
+      {
+        "phi": "0.42400805208070560022",
+        "ratio_to_sommerfeld": "0.0029445003616715666682",
+        "x": 1.0
+      },
+      {
+        "phi": "0.24300850716111955530",
+        "ratio_to_sommerfeld": "0.013500472620062197517",
+        "x": 2.0
+      },
+      {
+        "phi": "0.078807779251369904257",
+        "ratio_to_sommerfeld": "0.068409530600147486334",
+        "x": 5.0
+      },
+      {
+        "phi": "0.024314292988680864194",
+        "ratio_to_sommerfeld": "0.16884925686583933468",
+        "x": 10.0
+      },
+      {
+        "phi": "0.0057849411915669404831",
+        "ratio_to_sommerfeld": "0.32138562175371891573",
+        "x": 20.0
+      },
+      {
+        "phi": "0.00063225478298490618530",
+        "ratio_to_sommerfeld": "0.54883227689661995252",
+        "x": 50.0
+      }
+    ],
+    "convergence_runs": [
+      {
+        "B": "1.588071022611375301223786373358340227056",
+        "a_S": "13.27097385118314632569986196847330253695",
+        "res_dphi": "9.670e-40",
+        "res_phi": "2.170e-39",
+        "x_end": 100.0,
+        "x_start": 0.02,
+        "xm": 4.0
+      },
+      {
+        "B": "1.588071022611375312701816839534453329552",
+        "a_S": "13.27097384806290919806269104406590422191",
+        "res_dphi": "3.067e-40",
+        "res_phi": "1.117e-39",
+        "x_end": 160.0,
+        "x_start": 0.01,
+        "xm": 5.0
+      },
+      {
+        "B": "1.588071022611375312718665019121280157803",
+        "a_S": "13.27097384802771490673287511669751864267",
+        "res_dphi": "2.421e-44",
+        "res_phi": "1.963e-44",
+        "x_end": 240.0,
+        "x_start": 0.005,
+        "xm": 6.0
+      }
+    ],
+    "e0_atomic_Ha": "0.7687451242136616722469012752493934150232",
+    "lambda_sommerfeld": "0.7720018726587655839358241631198532172972"
+  },
+  "no_binding_corollary": {
+    "credits": [
+      "Teller (1962)",
+      "Lieb-Simon (1977)",
+      "Brezis-Lieb (1979)",
+      "Baxter (1980)",
+      "Lieb (1981)"
+    ],
+    "implication_for_PC586": "Pure 3D TF requires either positive external pressure / fixed volume density n0 > 0, a binding term (TFW/TFD), or dimension d=1 (Blanc-Le Bris 2002) to exhibit a finite-density crystal.",
+    "model": "unconfined 3D pure Thomas-Fermi with K movable nuclei of charge Z and KZ electrons",
+    "statement": "inf_{R in R^{3K}} E_TF(R; Z, KZ) = K * E_TF_atom(Z) is never attained for K >= 2; every minimizing sequence has min_{j<k} |R_j - R_k| -> infinity",
+    "superposition_supersolution_verified": true
+  },
+  "precision_dps": 80,
+  "symbolic": {
+    "R0_float": 0.6203504908994,
+    "alpha_exact": "2*sqrt(2)/(3*pi**2)",
+    "b1_exact": "6**(2/3)*pi**(2/3)/8",
+    "baker_coeffs_str": [
+      "1",
+      "0",
+      "-B",
+      "4/3",
+      "0",
+      "-2*B/5",
+      "1/3",
+      "3*B**2/70",
+      "-2*B/15",
+      "B**3/252 + 2/27",
+      "B**2/175"
+    ],
+    "cTF_exact": "3*3**(2/3)*pi**(4/3)/10",
+    "energy_prefactor_exact": "81*pi**3/65536",
+    "kappa_exact": "8*sqrt(2)/(3*pi)",
+    "sommerfeld_coeffs_float": [
+      1.0,
+      1.0,
+      0.625697497782349,
+      0.31338611507330943,
+      0.13739127671937118,
+      0.055083434664149056,
+      0.020707258499191708,
+      0.007414529478495706,
+      0.0025555311679486955,
+      0.0008541653778069242,
+      0.000278373839349473,
+      8.882260941365913e-05,
+      2.783599158783947e-05
+    ],
+    "sommerfeld_coeffs_str": [
+      "1",
+      "1",
+      "21*sqrt(73)/608 + 201/608",
+      "15377/98496 + 1813*sqrt(73)/98496",
+      "27712573*sqrt(73)/3453401088 + 237690857/3453401088",
+      "7297165007/265336316928 + 856562203*sqrt(73)/265336316928",
+      "237170238563551*sqrt(73)/196009244041052160 + 2032430678024387/196009244041052160",
+      "210917510019092417/56999488167137968128 + 123892077745953353*sqrt(73)/284997440835689840640"
+    ],
+    "sommerfeld_indicial": "lam**2 + 7*lam - 6",
+    "sommerfeld_lambda_exact": "-7/2 + sqrt(73)/2",
+    "stress_prefactor_exact": "81*pi**3/917504",
+    "u0_ball_ext_exact_float": 516465.805258136,
+    "u0_ball_stress_lb_float": 193674.676971801
+  },
+  "theorem": "T1",
+  "title": "3D Thomas-Fermi Scaling, Neutral Atom Constant, Teller No-Binding Corollary, and Exact Brezis-Lieb Spherical Wigner-Seitz Constant"
+}

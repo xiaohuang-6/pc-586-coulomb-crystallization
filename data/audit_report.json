@@ -1,0 +1,206 @@
+{
+  "checked_by_calculation": [
+    {
+      "calculated_value": "c1=1.45079276, -zeta_BCC(1)=1.44423075, gap=0.4544%",
+      "flagged": false,
+      "id": "AUD-01",
+      "printed_claim": "c1 = (3/5)(9*pi/2)^(1/3) ~ 1.4508 vs -zeta_BCC(1) ~ 1.4442",
+      "printed_tokens_found": true,
+      "rel_diff": 2.129312212310292e-05,
+      "source": "arXiv:2202.09240v2 (Lewin 2022, Coulomb and Riesz gases)"
+    },
+    {
+      "calculated_value": "|Theta(1,BCC)-Theta(1,FCC)| = 2.783e-79; Theta(1,BCC)=1.23153626618414785685",
+      "flagged": false,
+      "id": "AUD-02",
+      "printed_claim": "Theta(1, L_F) = Theta(1, L_B) for unit-covolume FCC and BCC lattices",
+      "rel_diff": 2.783e-79,
+      "source": "arXiv:2609.17356v1 (Luo & Wei, 15 Sep 2026, Eq. (1.9))"
+    },
+    {
+      "calculated_value": "alpha_BCC=1.7918585114, alpha_FCC=1.7917472304, rel_gap=6.210366e-05",
+      "flagged": false,
+      "id": "AUD-03",
+      "printed_claim": "alpha_BCC = 1.79186 Ry/r_s; BCC beats FCC by <1e-4 relative",
+      "rel_diff": 8.307772199985779e-07,
+      "source": "Classic Wigner (1934) / Lewin (2022) Madelung constant benchmark"
+    },
+    {
+      "calculated_value": "pi/sqrt(3)=1.813799, 2/sqrt(3)=1.154701, K3/K3_cl=0.77844109",
+      "flagged": false,
+      "id": "AUD-04",
+      "printed_claim": "pi/sqrt(3) = 1.814..., 2/sqrt(3) = 1.155..., L_{1,d}/L_{1,d}^cl <= 1.456",
+      "rel_diff": 0.00011060406051941564,
+      "source": "arXiv:1808.09017v1 (Frank-Hundertmark-Jex-Nam 2021, Eq. (5) & Thm. 1)"
+    },
+    {
+      "calculated_value": "R_*=0.84194515, mu(R_*)=5.3447662207, 9(pi/15)^(1/3)=5.3447662207",
+      "flagged": false,
+      "id": "AUD-05",
+      "printed_claim": "R_* = (15/(8*pi))^(1/3), mu_* = 9*(pi/15)^(1/3), m_* = 5/2",
+      "rel_diff": 0.0,
+      "source": "arXiv:2507.14012v2 (Frank-Lewin-Seiringer, 13 Feb 2026, p. 3)"
+    },
+    {
+      "calculated_value": "e0=0.768745124214, B=1.588071022611",
+      "flagged": false,
+      "id": "AUD-06",
+      "printed_claim": "E_TF(Z) = -0.7687 * Z^(7/3) Ha, B = -phi'(0) ~ 1.588071",
+      "rel_diff": 5.870198212781504e-05,
+      "source": "Lieb (1981) RMP 53, 603 neutral TF atom benchmark"
+    },
+    {
+      "calculated_value": "post_check_days=11 (checked=2026-12-05, arXiv=2026-12-16); distinct model (jellium != movable nuclei)",
+      "flagged": true,
+      "id": "AUD-07",
+      "printed_claim": "3D jellium Wigner crystallization r_s* = 100 +- 2 (up to N=226, MP-NQS + fixed-phase DMC)",
+      "rel_diff": 0.0,
+      "source": "arXiv:2612.26837v1 (Pescia et al., 16 Dec 2026) vs PC-586 checked date (5 Dec 2026)"
+    },
+    {
+      "calculated_value": "simon_p13=True, hls_thm10=True, bl15_1d_tf=True, lewin25_op5=True",
+      "flagged": false,
+      "id": "AUD-08",
+      "printed_claim": "All 4 card sources contain the exact crystallization/movable-nuclei statements cited on PC-000586",
+      "rel_diff": 0.0,
+      "source": "All 4 PC-586 card sources (mp_arc 00-78, arXiv:0806.1709v2, arXiv:1504.01153v2, doi:10.5802/crphys.249)"
+    },
+    {
+      "calculated_value": "mentions_1984=True, mentions_Problem_13=True",
+      "flagged": false,
+      "id": "AUD-09",
+      "printed_claim": "Originates from Simon's 1984 open-problem list (ref. [20] in Lewin 2025)",
+      "rel_diff": 0.0,
+      "source": "mp_arc 00-78 (Simon 2000, Sec. 1 & Problem 13)"
+    },
+    {
+      "calculated_value": "1.22*118+3*118^(1/3)=158.6746, floor-118=40",
+      "flagged": false,
+      "id": "AUD-10",
+      "printed_claim": "N_max < 1.22 Z + 3 Z^(1/3) => N_max <= Z + 40 for Z <= 118",
+      "rel_diff": 0.0,
+      "source": "doi:10.5802/crphys.249 (Lewin 2025, p. 373, citing Nam 2012)"
+    }
+  ],
+  "manual_reading_only": [
+    {
+      "note": "B. Simon, Schroedinger Operators in the Twenty-First Century (2000), Problem 13 (card source 1).",
+      "ref": "mp_arc 00-78"
+    },
+    {
+      "note": "Hainzl, Lewin & Solovej, Adv. Math. 221 (2009) 488-546, Thm. 9-10 (card source 2; PNG pp. 28-29 inspected).",
+      "ref": "arXiv:0806.1709v2"
+    },
+    {
+      "note": "Blanc & Lewin, EMS Surv. Math. Sci. 2 (2015) 255-306, Sec. 3.3 (card source 3; PNG p. 31 inspected).",
+      "ref": "arXiv:1504.01153v2"
+    },
+    {
+      "note": "Lewin, C. R. Physique 26 (2025) 369-380, Open Problems 4-5 (card source 4; PNG p. 376 inspected).",
+      "ref": "doi:10.5802/crphys.249"
+    },
+    {
+      "note": "Bjerg & Solovej (7 Nov 2024), Periodicity of atomic structure in a TF mean-field model (large-Z atomic periodicity, not spatial lattice).",
+      "ref": "arXiv:2406.19839v2"
+    },
+    {
+      "note": "Serfaty (30 Jul 2024), Lectures on Coulomb and Riesz gases.",
+      "ref": "arXiv:2407.21194"
+    },
+    {
+      "note": "Frank, Lewin & Seiringer (13 Feb 2026), Liquid drop model low-density gnocchi phase (PNG p. 3 inspected).",
+      "ref": "arXiv:2507.14012v2"
+    },
+    {
+      "note": "Luo & Wei (15 Sep 2026), On Sarnak-Stroembergsson conjecture (PNG pp. 1, 3 inspected).",
+      "ref": "arXiv:2609.17356v1"
+    },
+    {
+      "note": "Pescia et al. (16 Dec 2026), 3D HEG Wigner crystallization r_s*=100+-2 (PNG p. 1 inspected).",
+      "ref": "arXiv:2612.26837v1"
+    },
+    {
+      "note": "Frank, Hundertmark, Jex & Nam (2021), JEMS 23, 2583-2600 (PNG pp. 1-2 inspected).",
+      "ref": "arXiv:1808.09017v1"
+    },
+    {
+      "note": "Teller (1962), On the Stability of Molecules in the Thomas-Fermi Theory (Crossref verified).",
+      "ref": "10.1103/RevModPhys.34.627"
+    },
+    {
+      "note": "Lieb & Simon (1977), Adv. Math. 23, 22-116 (Crossref verified).",
+      "ref": "10.1016/0001-8708(77)90108-6"
+    },
+    {
+      "note": "Brezis & Lieb (1979), Comm. Math. Phys. 65, 231-246 (Crossref verified).",
+      "ref": "10.1007/bf01197881"
+    },
+    {
+      "note": "Baxter (1980), Illinois J. Math. 24, 645-652 (Crossref verified).",
+      "ref": "10.1215/ijm/1256047480"
+    },
+    {
+      "note": "Fefferman (1985), Comm. Math. Phys. 98, 289-311 (Crossref verified).",
+      "ref": "10.1007/bf01205785"
+    },
+    {
+      "note": "Blanc (2001), Comm. PDE 26, 651-696 (Crossref verified).",
+      "ref": "10.1081/pde-100001767"
+    },
+    {
+      "note": "Blanc & Le Bris (2002), Nonlinear Anal. 48, 791-803 (Crossref verified).",
+      "ref": "10.1016/s0362-546x(00)00215-7"
+    },
+    {
+      "note": "Sarnak & Stroembergsson (2006), Invent. Math. 165, 115-151 (Crossref verified).",
+      "ref": "10.1007/s00222-005-0488-2"
+    },
+    {
+      "note": "Kunz (1974), Ann. Phys. 85, 303-335 (Crossref verified).",
+      "ref": "10.1016/0003-4916(74)90413-8"
+    },
+    {
+      "note": "Jansen & Jung (2014), Comm. Math. Phys. 331, 1133-1154 (Crossref verified).",
+      "ref": "10.1007/s00220-014-2032-y"
+    },
+    {
+      "note": "Lieb & Thirring (1975), Phys. Rev. Lett. 35, 1116 (Crossref verified).",
+      "ref": "10.1103/physrevlett.35.1116"
+    },
+    {
+      "note": "Lieb & Oxford (1981), Int. J. Quantum Chem. 19, 427-439 (Crossref verified).",
+      "ref": "10.1002/qua.560190306"
+    },
+    {
+      "note": "Sugiura (1927), Z. Phys. 45, 484-492 (Crossref verified).",
+      "ref": "10.1007/bf01329207"
+    },
+    {
+      "note": "Weinbaum (1933), J. Chem. Phys. 1, 593-596 (Crossref verified).",
+      "ref": "10.1063/1.1749333"
+    },
+    {
+      "note": "Hylleraas (1929), Z. Phys. 54, 347-366 (Crossref verified).",
+      "ref": "10.1007/bf01375457"
+    },
+    {
+      "note": "Baxter (1963), Proc. Camb. Phil. Soc. 59, 779-787 (Crossref verified).",
+      "ref": "10.1017/s0305004100003790"
+    },
+    {
+      "note": "Frank, Hundertmark, Jex & Nam (2021), JEMS 23, 2583-2600 (Crossref verified).",
+      "ref": "10.4171/jems/1062"
+    },
+    {
+      "note": "Hainzl, Lewin & Solovej (2009), Adv. Math. 221, 488-546 (Crossref verified).",
+      "ref": "10.1016/j.aim.2008.12.011"
+    },
+    {
+      "note": "Blanc & Lewin (2015), EMS Surv. Math. Sci. 2, 255-306 (Crossref verified).",
+      "ref": "10.4171/emss/13"
+    }
+  ],
+  "n_checked_by_calculation": 10,
+  "n_flagged": 1,
+  "n_manual_reading_only": 29
+}
