@@ -1,12 +1,12 @@
 """Theorem 3: Exact 3D Quantum Born-Oppenheimer Structural Identities for PC-586:
 - Exact virial theorem 2<T> + <V> = 0 verified symbolically and numerically.
 - Analytical prolate-spheroidal H2 (Z=1, K=2) variational upper bound in 80-dps Arb
-  (Heitler-London-Wang + Weinbaum ionic/covalent + bond-length optimization),
-  proving e_BO(Z=1) <= E(H2)/2 < -0.5 Ha strictly.
-- Exact H polarizability alpha_H = 9/2 (Dalgarno-Lewis) + Sturmian-Laguerre
-  certified London C6(H, H) dispersion coefficient (Lieb-Thirring 1986 R^-6).
+  (Heitler-London-Wang + Weinbaum ionic/covalent + bond-length optimization;
+  mpmath 75-dps ei; no ODE/integral interval enclosure), giving e_BO(Z=1) <= E(H2)/2 < -0.5 Ha.
+- Exact H polarizability alpha_H = 9/2 (Dalgarno-Lewis) + rational-basis
+  Casimir-Polder London C6(H, H) dispersion coefficient (M=6,10,14 convergence).
 - Explicit Lieb-Thirring / Lieb-Seiringer stability-of-matter lower bound bracket
-  for Z = 1, 2, 6, 10, 26, 79, 118 using the certified TF atomic constant from T1.
+  for Z = 1, 2, 6, 10, 26, 79, 118 using the TF atomic constant from T1.
 - He (Z=2) Hylleraas 3-term variational atomic benchmark.
 """
 import json
@@ -410,7 +410,8 @@ def he_hylleraas_3term() -> dict:
 
 
 def london_c6_hydrogen() -> dict:
-    """Certified London dispersion coefficient C6(H, H) via Casimir-Polder quadrature:
+    """High-precision London dispersion coefficient C6(H, H) via Casimir-Polder quadrature
+    (M=6, 10, 14 basis convergence in 50-dps mpmath; no rigorous error enclosure):
       C6(H, H) = (3 / pi) * int_0^inf [alpha_H(i*omega)]^2 d omega
     where exact dynamic dipole polarizability alpha_H(i*w) of H(1s) is computed
     in a complete Laguerre-Sturmian L=1 basis:

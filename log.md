@@ -39,3 +39,17 @@ This log records every mathematical, numerical, and implementation bug identifie
 
 8. **Prior open submission check:**
    - Checked `OpenRSI-Foundation/physics-commons` (`--state all`) and identified distinct open partial result `#14426` (infinite recurrent local limits and $O(K^{2/3})$ finite-size excess energy bounds; currently `needs-info`). This work does not build on `#14426`.
+
+## Revision 1 (`iter103` — addressing review `#issuecomment-8215356045` on `#14760`)
+
+9. **3D Brezis–Lieb solver boundary-flux aliasing and ghost-corner stress bug (`cpp/tf_brezis_lieb.cpp`):**
+   - *Reviewer finding:* At `N = 48, 56, 64, 80`, the original solver produced `SC` dual-vs-stress gaps of `4%–20%` and `FCC` stress above `BCC` stress at `N = 48–64`.
+   - *Root causes:* (a) `M_tri = 24` was hardcoded, causing severe Neumann boundary-flux aliasing once $N > 24$; (b) `add_surf_pt` dropped outside corners on tilted `BCC`/`FCC` faces; (c) `sample_w_and_grad` evaluated `grad_perp u` across ghost-reflected corners where $u_0$'s normal curvature contaminated tangential derivatives (`FCC` `gperp = 190,949` vs true on-face `56,633` at `N = 64`).
+   - *Fix:* Scaled `M_tri = max(48, 3N)`; Neumann-reflected outside flux corners in `add_surf_pt`; replaced `sample_w_and_grad` with an exact **on-face triangle-element** Hadamard Maxwell stress integral (sector face nodes only, exact 2D Gram-matrix gradient, 3-edge-midpoint rule, exact surface-area assertion `< 1e-12`); tightened PCG (`2500`, `1e-22`) with Armijo fallback; extended mesh study to `N = 16, 24, 32, 40, 48, 56, 64, 80`. During verification (`64209162`), the new area assertion caught a typo in `BCC` `exact_area_48` (square face side is $\sqrt{2}\,a/4$, not $a/2$; fixed to $(6+12\sqrt{3})s^2$).
+   - *Result (`64209490`):* Dual-vs-stress gaps shrink strictly monotonically across all 8 meshes: `SC` `0.727% -> 0.034%`, `BCC` `1.412% -> 0.247%`, `FCC` `3.749% -> 0.649%` at `N = 80`; `FCC < BCC < SC` holds at every $N \in \{16,\dots,80\}$ on both estimators.
+
+10. **Error-enclosure hygiene and 120-dps Theorem 1 shooting (`scripts/prove_theorem_1.py`, `scripts/prove_theorem_2.py`, `scripts/prove_theorem_3.py`, `scripts/prove_theorem_4.py`, `README.md`, `proof.md`):**
+    - *Reviewer finding:* Printed 40 digits of `B` diverged from published values after digit ~22 (matching our own `B_conv_diff = 1.685e-20`), and `"certified"` / `"unique"` were overstated without rigorous enclosures.
+    - *Fix:* Upgraded `solve_neutral_tf` to 120-dps Arb with $K_{\mathrm{som}} = 32$, $N_{\mathrm{bak}} = 40$, and $x_{\mathrm{end}} = 400, 700, 1100$, yielding $B = 1.58807102261137531271868450942395010945274662\ldots$ (diff `7.545e-50`) and $a_{\mathrm{S}} = 13.2709738480269351535316838537621484374934787\ldots$ (diff `1.953e-49`). Removed `"certified"` from all non-enclosed numerical estimates (T1, T2, T3, C++17 PDE) and removed `"unique"` for `a_eq` in T2 while adding `N = 200, 300, 600` drift checks (`a_eq`: `6.05e-6`; `a_infl`: `5.08e-6`). Upgraded T4 Ewald/theta tail bounds from heuristic `1e6`/`1e4` factors to rigorous Gram-matrix $\lambda_{\min}(B^\top B) \ge 1/\|(B^\top B)^{-1}\|_F$ analytic upper bounds with explicit `exp(-220)` skipped-term bounds and Arb ball upper-endpoint assertions (`sd_err <= 2.092e-81`, `theta_sd <= 2.337e-70`, `fe_err <= 5.874e-61`).
+    - *Thread caps:* Added `OMP/OPENBLAS/MKL/BLIS/NUMEXPR/FLINT_NUM_THREADS=1` to `verify.sh` and `run_compute_v2.sbatch`.
+

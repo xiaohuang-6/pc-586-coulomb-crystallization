@@ -335,20 +335,25 @@ def main() -> None:
         r = solve_1d_cell(a, Z=Z, cTF=cTF, p=p, N=200)
         curve.append({k: v for k, v in r.items() if not k.startswith("_")})
 
-    # Find exact zero-pressure equilibrium lattice spacing a_eq (Blanc-Le Bris 2002 crystal minimum)
-    lo, hi = 1.95, 2.15
-    assert solve_1d_cell(lo, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"] > 0.0
-    assert solve_1d_cell(hi, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"] < 0.0
-    for _ in range(50):
-        mid = 0.5 * (lo + hi)
-        pm = solve_1d_cell(mid, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"]
-        if pm > 0.0:
-            lo = mid
-        else:
-            hi = mid
-        if hi - lo < 1e-12:
-            break
-    a_eq = 0.5 * (lo + hi)
+    # Locate zero-pressure equilibrium spacing a_eq on scanned bracket [1.95, 2.15] (not an analytic uniqueness proof)
+    def find_aeq(N_grid: int) -> float:
+        lo_g, hi_g = 1.95, 2.15
+        assert solve_1d_cell(lo_g, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"] > 0.0
+        assert solve_1d_cell(hi_g, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"] < 0.0
+        for _ in range(50):
+            mid = 0.5 * (lo_g + hi_g)
+            pm = solve_1d_cell(mid, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"]
+            if pm > 0.0:
+                lo_g = mid
+            else:
+                hi_g = mid
+            if hi_g - lo_g < 1e-12:
+                break
+        return 0.5 * (lo_g + hi_g)
+
+    a_eq_200 = find_aeq(200)
+    a_eq = find_aeq(300)
+    a_eq_600 = find_aeq(600)
     da = 1e-3
     r_eq = solve_1d_cell(a_eq, Z=Z, cTF=cTF, p=p, N=300)
     r_eq_m = solve_1d_cell(a_eq - da, Z=Z, cTF=cTF, p=p, N=300)
@@ -359,25 +364,27 @@ def main() -> None:
     assert abs(p_fd_eq) < 1e-4, f"P_FD(a_eq) too large: {p_fd_eq}"
     assert d2E_eq > 0.0, f"Equilibrium spacing not convex: {d2E_eq}"
 
-    # Find exact spinodal / inflection point a_infl where P(a) is minimal (E''(a_infl) = 0)
-    # Golden-section minimization of P_beltrami(a) on [3.1, 4.0]
-    g_lo, g_hi = 3.1, 4.0
-    phi_inv = (5.0**0.5 - 1.0) / 2.0
-    c_pt = g_hi - phi_inv * (g_hi - g_lo)
-    d_pt = g_lo + phi_inv * (g_hi - g_lo)
-    fc = solve_1d_cell(c_pt, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"]
-    fd = solve_1d_cell(d_pt, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"]
-    for _ in range(36):
-        if fc < fd:
-            g_hi, d_pt, fd = d_pt, c_pt, fc
-            c_pt = g_hi - phi_inv * (g_hi - g_lo)
-            fc = solve_1d_cell(c_pt, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"]
-        else:
-            g_lo, c_pt, fc = c_pt, d_pt, fd
-            d_pt = g_lo + phi_inv * (g_hi - g_lo)
-            fd = solve_1d_cell(d_pt, Z=Z, cTF=cTF, p=p, N=300)["P_beltrami"]
-    a_infl = 0.5 * (g_lo + g_hi)
-    P_spinodal = 0.5 * (fc + fd)
+    # Find spinodal / inflection point a_infl where P(a) is minimal on [3.1, 4.0]
+    def find_ainfl(N_grid: int) -> tuple[float, float]:
+        g_lo, g_hi = 3.1, 4.0
+        phi_inv = (5.0**0.5 - 1.0) / 2.0
+        c_pt = g_hi - phi_inv * (g_hi - g_lo)
+        d_pt = g_lo + phi_inv * (g_hi - g_lo)
+        fc = solve_1d_cell(c_pt, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"]
+        fd = solve_1d_cell(d_pt, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"]
+        for _ in range(36):
+            if fc < fd:
+                g_hi, d_pt, fd = d_pt, c_pt, fc
+                c_pt = g_hi - phi_inv * (g_hi - g_lo)
+                fc = solve_1d_cell(c_pt, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"]
+            else:
+                g_lo, c_pt, fc = c_pt, d_pt, fd
+                d_pt = g_lo + phi_inv * (g_hi - g_lo)
+                fd = solve_1d_cell(d_pt, Z=Z, cTF=cTF, p=p, N=N_grid)["P_beltrami"]
+        return 0.5 * (g_lo + g_hi), 0.5 * (fc + fd)
+
+    a_infl, P_spinodal = find_ainfl(300)
+    a_infl_600, _ = find_ainfl(600)
 
     # Verify exact Beltrami pressure P_beltrami == -dE/da across compression, tension, and spinodal regimes
     pressure_checks = []
@@ -453,13 +460,19 @@ def main() -> None:
         "symbolic": sym,
         "equilibrium_crystal": {
             "a_eq": float(a_eq),
+            "a_eq_N200": float(a_eq_200),
+            "a_eq_N600": float(a_eq_600),
+            "a_eq_drift_300_vs_600": float(abs(a_eq_600 - a_eq)),
             "E_min": r_eq["E_tot"],
             "P_beltrami_at_eq": r_eq["P_beltrami"],
             "P_finite_diff_at_eq": float(p_fd_eq),
             "E_second_deriv_at_eq": float(d2E_eq),
             "binding_energy_E_atom_minus_E_min": float(binding_energy),
             "a_inflection_spinodal": float(a_infl),
+            "a_infl_N600": float(a_infl_600),
+            "a_infl_drift_300_vs_600": float(abs(a_infl_600 - a_infl)),
             "P_spinodal_min": float(P_spinodal),
+            "scope_note": "Observed single zero-pressure minimum on the scanned interval a in [1.0, 12.0] via float64 bisection (not a rigorous interval enclosure or global uniqueness proof).",
         },
         "spacing_curve": curve,
         "pressure_and_convexity_checks": pressure_checks,
@@ -471,7 +484,7 @@ def main() -> None:
         "dimerization_stability": dimer_checks,
         "why_1d_mechanism_fails_in_3d": [
             "In 1D, nuclei are totally ordered and the electrostatic energy decomposes identically across neutral inter-nuclear cells because V'(a_k) = 0 at cell boundaries.",
-            "Unlike unconfined 3D pure TF (Teller 1962), 1D TFW binds: E(a) has a unique zero-pressure minimum a_eq with E''(a_eq) > 0 and kappa_dim > 0, plus a tensile spinodal inflection a_infl above which fixed-density chains dimerize (kappa_dim < 0).",
+            "Unlike unconfined 3D pure TF (Teller 1962), 1D TFW binds: on the scanned interval [1.0, 12.0], E(a) shows a zero-pressure minimum near a_eq with E''(a_eq) > 0 and kappa_dim > 0, plus a tensile spinodal inflection near a_infl above which fixed-density chains dimerize (kappa_dim < 0).",
             "In 3D, Voronoi faces carry nonzero tangential electric fields (grad_perp Phi != 0), coupling adjacent cells non-locally, and geometry optimization over nuclei is non-convex (competing SC, BCC, FCC, HCP structures with O(1e-4) relative energy gaps).",
         ],
     }

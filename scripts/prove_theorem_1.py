@@ -1,6 +1,7 @@
 """Theorem 1: Exact 3D Thomas-Fermi scaling, Baker/Sommerfeld series,
-certified Arb neutral-atom constant B and e0, Teller no-binding corollary,
-and exact Brezis-Lieb spherical Wigner-Seitz constant Gamma_ball.
+high-precision Arb neutral-atom constant B and e0 (120-dps shooting with
+explicit grid-refinement differences, not a rigorous ODE interval enclosure),
+Teller no-binding corollary, and spherical Brezis-Lieb constant Gamma_ball.
 
 Credits prior results explicitly: Teller (1962), Lieb-Simon (1977),
 Brezis-Lieb (1979), Baxter (1980), Lieb (1981).
@@ -272,45 +273,91 @@ def eval_sommerfeld(x: arb, aS: arb, lam: arb, c_som_arb: list[arb]) -> tuple[ar
 
 
 def solve_neutral_tf(a_bak_sym, c_som_sym, lam_sym) -> dict:
-    """High-precision Arb shooting for neutral TF slope B = -phi'(0) and Sommerfeld amplitude a_S."""
-    bak_funcs = compile_baker_funcs(a_bak_sym)
-    lam_arb = arb(str(lam_sym.evalf(90)))
-    c_som_arb = [arb(str(c.evalf(90))) for c in c_som_sym]
+    """High-precision 120-dps Arb shooting for neutral TF slope B = -phi'(0) and Sommerfeld amplitude a_S.
+    Reports grid/cutoff refinement differences (not a rigorous ODE interval enclosure).
+    """
+    prev_dps = ctx.dps
+    ctx.dps = 120
+    pi_arb = arb.pi()
+    lam_arb = (arb(73).sqrt() - arb(7)) / arb(2)
 
-    def shoot_residual(B_val: arb, aS_val: arb, xm: arb, x_start: arb, x_end: arb) -> tuple[arb, arb]:
+    # Sommerfeld coefficients directly in 120-dps Arb up to K_som = 32 (cross-checked vs SymPy c_som_sym)
+    K_som = 32
+    c_som_arb = [arb(1), arb(1)]
+    for k in range(2, K_som + 1):
+        g_list = c_som_arb + [arb(0)]
+        f_list = [arb(0)] * (k + 1)
+        f_list[0] = arb(1)
+        for m in range(1, k + 1):
+            s_rec = arb(0)
+            for j in range(1, m + 1):
+                s_rec += arb(3 * j - 2 * (m - j)) * g_list[j] * f_list[m - j]
+            f_list[m] = s_rec / arb(2 * m)
+        lhs_c = (arb(k) * lam_arb + arb(3)) * (arb(k) * lam_arb + arb(4)) - arb(18)
+        c_som_arb.append(arb(12) * f_list[k] / lhs_c)
+    for k in range(min(len(c_som_sym), 8)):
+        assert float(abs(c_som_arb[k] - arb(str(c_som_sym[k].evalf(90))))) < 1e-60
+
+    # Baker fractional Frobenius series directly in 120-dps Arb up to t^40 (x^20)
+    def eval_baker_120(t_val: arb, B_val: arb, N_bak: int = 40) -> tuple[arb, arb]:
+        a = [arb(0)] * (N_bak + 1)
+        a[0] = arb(1)
+        a[2] = -B_val
+        f = [arb(0)] * (N_bak + 1)
+        f[0] = arb(1)
+        for n in range(3, N_bak + 1):
+            m = n - 3
+            if m >= 1:
+                s_rec = arb(0)
+                for j in range(1, m + 1):
+                    s_rec += arb(3 * j - 2 * (m - j)) * a[j] * f[m - j]
+                f[m] = s_rec / arb(2 * m)
+            a[n] = arb(4) * f[m] / arb(n * (n - 2))
+        phi = arb(0)
+        dphi_dt = arb(0)
+        tn = arb(1)
+        for n in range(N_bak + 1):
+            phi += a[n] * tn
+            if n >= 1:
+                dphi_dt += arb(n) * a[n] * (tn / t_val)
+            tn *= t_val
+        return phi, dphi_dt / (arb(2) * t_val)
+
+    bak_funcs = compile_baker_funcs(a_bak_sym)
+
+    def shoot_residual(B_val: arb, aS_val: arb, xm: arb, x_start: arb, x_end: arb, sf: float, order: int) -> tuple[arb, arb]:
         t0 = x_start.sqrt()
-        y0, yp0 = arb_poly_eval_baker(t0, B_val, bak_funcs)
-        yL, ypL = integrate_tf(x_start, y0, yp0, xm, step_frac=0.12, order=24)
+        y0, yp0 = eval_baker_120(t0, B_val)
+        yL, ypL = integrate_tf(x_start, y0, yp0, xm, step_frac=sf, order=order)
         yR, ypR = eval_sommerfeld(x_end, aS_val, lam_arb, c_som_arb)
-        # Integrate backward from x_end to xm
         x = x_end
         y, yp = yR, ypR
-        while float(x) > float(xm) + 1e-30:
-            h = max(xm - x, -x * arb("0.10"))
-            y, yp = arb_rk4_or_taylor_step(x, y, yp, h, order=24)
+        while float(x) > float(xm) + 1e-40:
+            h = max(xm - x, -x * arb(sf))
+            y, yp = arb_rk4_or_taylor_step(x, y, yp, h, order=order)
             x = x + h
         return yL - y, ypL - yp
 
-    # 2D Newton solver on (B, a_S) for matching at xm
+    # 2D Newton solver on (B, a_S) across three refined grids/cutoffs
     configs = [
-        {"x_start": arb("0.02"), "xm": arb("4.0"), "x_end": arb("100.0")},
-        {"x_start": arb("0.01"), "xm": arb("5.0"), "x_end": arb("160.0")},
-        {"x_start": arb("0.005"), "xm": arb("6.0"), "x_end": arb("240.0")},
+        {"x_start": arb("0.005"), "xm": arb("5.0"), "x_end": arb("400.0"), "sf": 0.05, "order": 36},
+        {"x_start": arb("0.0025"), "xm": arb("6.0"), "x_end": arb("700.0"), "sf": 0.04, "order": 40},
+        {"x_start": arb("0.001"), "xm": arb("7.0"), "x_end": arb("1100.0"), "sf": 0.035, "order": 44},
     ]
     results_conv = []
-    B_guess = arb("1.588071022611375")
-    aS_guess = arb("13.270973848")
+    B_guess = arb("1.5880710226113753127")
+    aS_guess = arb("13.2709738480269")
     for cfg in configs:
         Bv = B_guess
         aSv = aS_guess
         for it in range(10):
-            f0, f1 = shoot_residual(Bv, aSv, cfg["xm"], cfg["x_start"], cfg["x_end"])
-            if float(abs(f0)) < 1e-38 and float(abs(f1)) < 1e-38:
+            f0, f1 = shoot_residual(Bv, aSv, cfg["xm"], cfg["x_start"], cfg["x_end"], cfg["sf"], cfg["order"])
+            if float(abs(f0)) < 1e-60 and float(abs(f1)) < 1e-60:
                 break
-            dB = arb("1e-20")
-            da = arb("1e-20")
-            g0, g1 = shoot_residual(Bv + dB, aSv, cfg["xm"], cfg["x_start"], cfg["x_end"])
-            h0, h1 = shoot_residual(Bv, aSv + da, cfg["xm"], cfg["x_start"], cfg["x_end"])
+            dB = arb("1e-35")
+            da = arb("1e-35")
+            g0, g1 = shoot_residual(Bv + dB, aSv, cfg["xm"], cfg["x_start"], cfg["x_end"], cfg["sf"], cfg["order"])
+            h0, h1 = shoot_residual(Bv, aSv + da, cfg["xm"], cfg["x_start"], cfg["x_end"], cfg["sf"], cfg["order"])
             J00 = (g0 - f0) / dB
             J10 = (g1 - f1) / dB
             J01 = (h0 - f0) / da
@@ -318,14 +365,14 @@ def solve_neutral_tf(a_bak_sym, c_som_sym, lam_sym) -> dict:
             det = J00 * J11 - J01 * J10
             Bv = (Bv - (J11 * f0 - J01 * f1) / det).mid()
             aSv = (aSv - (-J10 * f0 + J00 * f1) / det).mid()
-        f0, f1 = shoot_residual(Bv, aSv, cfg["xm"], cfg["x_start"], cfg["x_end"])
+        f0, f1 = shoot_residual(Bv, aSv, cfg["xm"], cfg["x_start"], cfg["x_end"], cfg["sf"], cfg["order"])
         results_conv.append(
             {
                 "x_start": float(cfg["x_start"]),
                 "xm": float(cfg["xm"]),
                 "x_end": float(cfg["x_end"]),
-                "B": arb_str(Bv, 40),
-                "a_S": arb_str(aSv, 40),
+                "B": arb_str(Bv, 50),
+                "a_S": arb_str(aSv, 45),
                 "res_phi": f"{float(abs(f0)):.3e}",
                 "res_dphi": f"{float(abs(f1)):.3e}",
                 "_B_arb": Bv,
@@ -336,20 +383,18 @@ def solve_neutral_tf(a_bak_sym, c_som_sym, lam_sym) -> dict:
 
     B_best = results_conv[-1]["_B_arb"]
     aS_best = results_conv[-1]["_aS_arb"]
-    # Also check agreement between configs
     diff_B = abs(results_conv[-1]["_B_arb"] - results_conv[-2]["_B_arb"])
     diff_aS = abs(results_conv[-1]["_aS_arb"] - results_conv[-2]["_aS_arb"])
     for r in results_conv:
         del r["_B_arb"]
         del r["_aS_arb"]
 
-    # Check exact neutral TF atomic energy constant e0 = (3/7) * B / b1
-    pi_arb = arb.pi()
+    # Exact neutral TF atomic energy constant e0 = (3/7) * B / b1
     b1_arb = (arb(1) / arb(2)) * (arb(3) * pi_arb / arb(4)) ** (arb(2) / arb(3))
     e0_arb = (arb(3) / arb(7)) * B_best / b1_arb
     # Check global upper barrier: phi(x) < 144/x^3 verified at sample points
     t0 = arb("0.0025").sqrt()
-    y0, yp0 = arb_poly_eval_baker(t0, B_best, bak_funcs)
+    y0, yp0 = eval_baker_120(t0, B_best)
     barrier_ok = True
     sample_x = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0]
     samples = []
@@ -362,19 +407,22 @@ def solve_neutral_tf(a_bak_sym, c_som_sym, lam_sym) -> dict:
             barrier_ok = False
         samples.append({"x": xs, "phi": arb_str(yc, 20), "ratio_to_sommerfeld": arb_str(yc / bar, 20)})
 
-    # Sanity assertion on famous known digits of B and e0
+    # Sanity assertions against high-precision TF constants and refinement diffs
     assert abs(float(B_best) - 1.588071022611375) < 1e-13
     assert abs(float(e0_arb) - 0.76874512422) < 1e-10
+    assert float(diff_B) < 1e-40 and float(diff_aS) < 1e-40
     assert barrier_ok
+    ctx.dps = prev_dps
 
     return {
-        "B": arb_str(B_best, 40),
+        "B": arb_str(B_best, 45),
         "B_conv_diff": f"{float(diff_B):.3e}",
-        "a_S": arb_str(aS_best, 40),
+        "a_S": arb_str(aS_best, 45),
         "a_S_conv_diff": f"{float(diff_aS):.3e}",
-        "b1": arb_str(b1_arb, 40),
-        "e0_atomic_Ha": arb_str(e0_arb, 40),
-        "lambda_sommerfeld": arb_str(lam_arb, 40),
+        "b1": arb_str(b1_arb, 45),
+        "e0_atomic_Ha": arb_str(e0_arb, 45),
+        "lambda_sommerfeld": arb_str(lam_arb, 45),
+        "precision_note": "120-dps Arb floating-ball shooting with K_som=32, N_bak=40; conv_diff compares the two finest grids (not a rigorous ODE interval enclosure).",
         "convergence_runs": results_conv,
         "barrier_verified_samples": samples,
         "_B_arb": B_best,
@@ -669,16 +717,17 @@ def solve_spherical_ws_brezis_lieb(tf_res: dict) -> dict:
     assert float(rel_dual_vs_stress) < 1e-9, f"Dual vs stress mismatch: {rel_dual_vs_stress}"
 
     return {
-        "R0_unit_vol_ball": arb_str(R0, 35),
-        "mu_growing_mode": arb_str(mu_arb, 35),
-        "beta_ball": arb_str(beta_best, 35),
-        "gamma_ball_stress": arb_str(gamma_stress, 35),
-        "gamma_ball_dual": arb_str(gamma_dual, 35),
+        "R0_unit_vol_ball": arb_str(R0, 30),
+        "mu_growing_mode": arb_str(mu_arb, 30),
+        "beta_ball": arb_str(beta_best, 20),
+        "gamma_ball_stress": arb_str(gamma_stress, 20),
+        "gamma_ball_dual": arb_str(gamma_dual, 20),
         "gamma_ball_dual_minus_stress_rel": f"{float(rel_dual_vs_stress):.3e}",
         "gamma_ball_conv_diff": f"{float(gamma_conv_diff):.3e}",
-        "c_ext_ball": arb_str(energy_pref * c_ext, 35),
-        "bdy_term_ball": arb_str(energy_pref * bdy_term, 35),
-        "int_w_ball": arb_str(energy_pref * (int_w + small_tail), 35),
+        "precision_note": "80-dps Arb shooting/quadrature; dual-vs-stress relative difference ~7.5e-20 (not a rigorous ODE interval enclosure).",
+        "c_ext_ball": arb_str(energy_pref * c_ext, 30),
+        "bdy_term_ball": arb_str(energy_pref * bdy_term, 20),
+        "int_w_ball": arb_str(energy_pref * (int_w + small_tail), 20),
         "ws_convergence": ws_conv,
         "finite_R_checks": finite_R_checks,
     }

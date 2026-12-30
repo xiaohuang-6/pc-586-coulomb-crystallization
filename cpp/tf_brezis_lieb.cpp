@@ -467,7 +467,7 @@ DiatomResult solve_diatom_2d(int Nt, int Nth, double t_max) {
                 r[p] -= alpha * Ap[p];
                 r2 += r[p] * r[p];
             }
-            if (r2 < 1e-18 * std::max(g2, 1e-30)) break;
+            if (r2 < 1e-22 * std::max(g2, 1e-30)) break;
             double rz_new = 0.0;
             for (int p = 0; p < nvars; ++p) {
                 z[p] = (dg[p] > 0.0 && r[p] != 0.0) ? r[p] / dg[p] : 0.0;
@@ -492,7 +492,7 @@ DiatomResult solve_diatom_2d(int Nt, int Nth, double t_max) {
             double En = 0.0;
             std::vector<double> gn(nvars), dpn(nvars), dgn(nvars);
             eval_grad_and_action(wn, En, gn, dpn, dgn);
-            if (En <= Ered + 1e-4 * alpha * slope) {
+            if (En <= Ered + 1e-4 * alpha * slope || (ls > 6 && En < Ered)) {
                 w = wn;
                 break;
             }
@@ -791,6 +791,47 @@ Lattice3DResult solve_lattice_3d(LatticeType lt, int N) {
                         double ww = wx * wy * wz;
                         terms.push_back({it->second, ww});
                         wsum += ww;
+                    } else if (lt != LatticeType::SC) {
+                        double x_o = (i0 + a) * h, y_o = (j0 + b) * h, z_o = (k0 + c) * h;
+                        double xr = x_o, yr = y_o, zr = z_o;
+                        if (lt == LatticeType::BCC) {
+                            double d_pl = (x_o + y_o + z_o - 0.75 * a_lat) / 3.0;
+                            xr = x_o - 2.0 * d_pl; yr = y_o - 2.0 * d_pl; zr = z_o - 2.0 * d_pl;
+                        } else {
+                            double d2 = (x_o + y_o - 0.5 * a_lat) / 2.0;
+                            xr = x_o - 2.0 * d2; yr = y_o - 2.0 * d2; zr = z_o;
+                        }
+                        double rfx = std::abs(xr) / h, rfy = std::abs(yr) / h, rfz = std::abs(zr) / h;
+                        int ri0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(rfx))));
+                        int rj0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(rfy))));
+                        int rk0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(rfz))));
+                        double rtx = rfx - ri0, rty = rfy - rj0, rtz = rfz - rk0;
+                        double rwsum = 0.0;
+                        std::vector<InterpTerm> rterms;
+                        for (int ra = 0; ra < 2; ++ra) {
+                            double rwx = (ra == 0) ? (1.0 - rtx) : rtx;
+                            for (int rb = 0; rb < 2; ++rb) {
+                                double rwy = (rb == 0) ? (1.0 - rty) : rty;
+                                for (int rc = 0; rc < 2; ++rc) {
+                                    double rwz = (rc == 0) ? (1.0 - rtz) : rtz;
+                                    int rci = ri0 + ra, rcj = rj0 + rb, rck = rk0 + rc;
+                                    if (rcj < rck) std::swap(rcj, rck);
+                                    if (rci < rcj) std::swap(rci, rcj);
+                                    if (rcj < rck) std::swap(rcj, rck);
+                                    auto itr = node_id.find({rci, rcj, rck});
+                                    if (itr != node_id.end()) {
+                                        double rw = rwx * rwy * rwz;
+                                        rterms.push_back({itr->second, rw});
+                                        rwsum += rw;
+                                    }
+                                }
+                            }
+                        }
+                        if (rwsum > 0.0) {
+                            double ww = wx * wy * wz;
+                            for (auto& rt : rterms) terms.push_back({rt.node, ww * rt.wt / rwsum});
+                            wsum += ww;
+                        }
                     }
                 }
             }
@@ -829,7 +870,7 @@ Lattice3DResult solve_lattice_3d(LatticeType lt, int N) {
         }
     };
 
-    const int M_tri = 24;
+    const int M_tri = std::max(48, 3 * N);
     if (lt == LatticeType::SC) {
         // Face x = a/2, 0 <= z <= y <= a/2: triangle (a/2, 0, 0), (a/2, a/2, 0), (a/2, a/2, a/2)
         double h2 = 0.5 * a_lat;
@@ -928,7 +969,7 @@ Lattice3DResult solve_lattice_3d(LatticeType lt, int N) {
             pv[p] = z[p];
             rz += r[p] * z[p];
         }
-        for (int cg = 0; cg < 1000; ++cg) {
+        for (int cg = 0; cg < 2500; ++cg) {
             matvec(pv, Ap);
             double pAp = 0.0;
             for (int p = 1; p < n_nodes; ++p) pAp += pv[p] * Ap[p];
@@ -940,7 +981,7 @@ Lattice3DResult solve_lattice_3d(LatticeType lt, int N) {
                 r[p] -= alpha * Ap[p];
                 r2 += r[p] * r[p];
             }
-            if (r2 < 1e-18 * std::max(g2, 1e-30)) break;
+            if (r2 < 1e-22 * std::max(g2, 1e-30)) break;
             double rz_new = 0.0;
             for (int p = 1; p < n_nodes; ++p) {
                 z[p] = (dg[p] > 0.0) ? r[p] / dg[p] : 0.0;
@@ -959,7 +1000,7 @@ Lattice3DResult solve_lattice_3d(LatticeType lt, int N) {
             for (int p = 1; p < n_nodes; ++p) wn[p] = std::max(0.0, w[p] + alpha * step[p]);
             double En = 0.0;
             eval(wn, En);
-            if (En <= Ered + 1e-4 * alpha * slope) {
+            if (En <= Ered + 1e-4 * alpha * slope || (ls > 6 && En < Ered)) {
                 w = wn;
                 break;
             }
@@ -970,103 +1011,127 @@ Lattice3DResult solve_lattice_3d(LatticeType lt, int N) {
     const double c_ext = compute_c_ext_3d(lt, a_lat);
     const double gamma_dual = c_ext - ENERGY_PREF * Ered;
 
-    // Independent cross-check: Hadamard Maxwell boundary stress integral on dW_L!
-    // Evaluate u = u0 + w and grad_perp u at every surface quadrature point via trilinear gradient!
-    auto sample_w_and_grad = [&](double x, double y, double z, double& wv, double& gx, double& gy, double& gz) {
-        double fx = x / h, fy = y / h, fz = z / h;
-        int i0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(fx))));
-        int j0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(fy))));
-        int k0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(fz))));
-        double tx = fx - i0, ty = fy - j0, tz = fz - k0;
-        wv = gx = gy = gz = 0.0;
-        for (int a = 0; a < 2; ++a) {
-            double wx = (a == 0) ? (1.0 - tx) : tx;
-            double dwx = (a == 0) ? -1.0 / h : 1.0 / h;
-            for (int b = 0; b < 2; ++b) {
-                double wy = (b == 0) ? (1.0 - ty) : ty;
-                double dwy = (b == 0) ? -1.0 / h : 1.0 / h;
-                for (int c = 0; c < 2; ++c) {
-                    double wz = (c == 0) ? (1.0 - tz) : tz;
-                    double dwz = (c == 0) ? -1.0 / h : 1.0 / h;
-                    int ci = i0 + a, cj = j0 + b, ck = k0 + c;
-                    // Canonical fold with mirror reflection if outside WS? Only inside WS cell cubes!
-                    if (cj < ck) std::swap(cj, ck);
-                    if (ci < cj) std::swap(ci, cj);
-                    if (cj < ck) std::swap(cj, ck);
-                    auto it = node_id.find({ci, cj, ck});
-                    double val = 0.0;
-                    if (it != node_id.end()) {
-                        val = w[it->second];
-                    } else {
-                        // Outside BCC hex plane: reflect across x+y+z = 0.75*a_lat (i.e. i+j+k=3*N/2)
-                        // using exact Neumann reflection u(ref) = u(orig) => w(ref) = w(orig) + u0(orig) - u0(ref)!
-                        int ci0 = i0 + a, cj0 = j0 + b, ck0 = k0 + c;
-                        double x_o = ci0 * h, y_o = cj0 * h, z_o = ck0 * h;
-                        double s_plane = 0.75 * a_lat;
-                        double d_pl = (x_o + y_o + z_o - s_plane) / 3.0;
-                        double xr = x_o - 2.0 * d_pl, yr = y_o - 2.0 * d_pl, zr = z_o - 2.0 * d_pl;
-                        if (lt == LatticeType::FCC) {
-                            double d2 = (x_o + y_o - 0.5 * a_lat) / 2.0;
-                            xr = x_o - 2.0 * d2; yr = y_o - 2.0 * d2; zr = z_o;
-                        }
-                        double rr2 = xr * xr + yr * yr + zr * zr;
-                        double ro2 = x_o * x_o + y_o * y_o + z_o * z_o;
-                        // Trilinearly interpolate w at the reflected point folded into the positive octant
-                        double rfx = std::abs(xr) / h, rfy = std::abs(yr) / h, rfz = std::abs(zr) / h;
-                        int ri0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(rfx))));
-                        int rj0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(rfy))));
-                        int rk0 = std::min(N - 1, std::max(0, static_cast<int>(std::floor(rfz))));
-                        double rtx = rfx - ri0, rty = rfy - rj0, rtz = rfz - rk0;
-                        double w_ref = 0.0, w_ref_sum = 0.0;
-                        for (int ra = 0; ra < 2; ++ra) {
-                            double rwx = (ra == 0) ? (1.0 - rtx) : rtx;
-                            for (int rb = 0; rb < 2; ++rb) {
-                                double rwy = (rb == 0) ? (1.0 - rty) : rty;
-                                for (int rc = 0; rc < 2; ++rc) {
-                                    double rwz = (rc == 0) ? (1.0 - rtz) : rtz;
-                                    int rci = ri0 + ra, rcj = rj0 + rb, rck = rk0 + rc;
-                                    if (rcj < rck) std::swap(rcj, rck);
-                                    if (rci < rcj) std::swap(rci, rcj);
-                                    if (rcj < rck) std::swap(rcj, rck);
-                                    auto itr = node_id.find({rci, rcj, rck});
-                                    if (itr != node_id.end()) {
-                                        double rw = rwx * rwy * rwz;
-                                        w_ref += rw * w[itr->second];
-                                        w_ref_sum += rw;
-                                    }
-                                }
-                            }
-                        }
-                        if (w_ref_sum > 0.0) {
-                            val = (w_ref / w_ref_sum) + u0_single(rr2) - u0_single(ro2);
-                        }
-                    }
-                    wv += wx * wy * wz * val;
-                    gx += dwx * wy * wz * val;
-                    gy += wx * dwy * wz * val;
-                    gz += wx * wy * dwz * val;
+    // Independent cross-check: exact on-face triangle-element Hadamard Maxwell stress integral on dW_L!
+    // Uses only face nodes inside the 1/48th sector (zero ghost corners, zero normal-curvature contamination).
+    // Integrates 0.8 * u^(5/2) via 3-edge-midpoint rule (exact degree 2) and constant linear-element |grad_perp u|^2.
+    if (N % 4 != 0) {
+        std::cerr << "3D lattice solver requires N divisible by 4 for exact BCC/FCC face-vertex alignment\n";
+        std::exit(1);
+    }
+    auto node_u = [&](int i, int j, int k) -> double {
+        if (k < 0) k = -k;
+        if (j < k) std::swap(j, k);
+        if (i < j) std::swap(i, j);
+        if (j < k) std::swap(j, k);
+        auto it = node_id.find({i, j, k});
+        if (it == node_id.end()) {
+            std::cerr << "Missing face node (" << i << "," << j << "," << k << ") for " << name << " N=" << N << "\n";
+            std::exit(1);
+        }
+        double x = i * h, y = j * h, z = k * h;
+        return u0_single(x * x + y * y + z * z) + w[it->second];
+    };
+    double stress_int = 0.0;
+    double area_check_48 = 0.0;
+    double u_min = 1e30, u_max = 0.0;
+    auto add_onface_tri = [&](const std::array<int, 3>& A, const std::array<int, 3>& B,
+                              const std::array<int, 3>& C, double y_dot_n) {
+        double uA = node_u(A[0], A[1], A[2]);
+        double uB = node_u(B[0], B[1], B[2]);
+        double uC = node_u(C[0], C[1], C[2]);
+        u_min = std::min({u_min, uA, uB, uC});
+        u_max = std::max({u_max, uA, uB, uC});
+        std::array<double, 3> e1 = {(B[0] - A[0]) * h, (B[1] - A[1]) * h, (B[2] - A[2]) * h};
+        std::array<double, 3> e2 = {(C[0] - A[0]) * h, (C[1] - A[1]) * h, (C[2] - A[2]) * h};
+        double cx = e1[1] * e2[2] - e1[2] * e2[1];
+        double cy = e1[2] * e2[0] - e1[0] * e2[2];
+        double cz = e1[0] * e2[1] - e1[1] * e2[0];
+        double area48 = 48.0 * 0.5 * std::sqrt(cx * cx + cy * cy + cz * cz);
+        area_check_48 += area48;
+        // Exact 2D linear-element gradient squared via 2x2 Gram matrix of (e1, e2)
+        double g11 = e1[0] * e1[0] + e1[1] * e1[1] + e1[2] * e1[2];
+        double g12 = e1[0] * e2[0] + e1[1] * e2[1] + e1[2] * e2[2];
+        double g22 = e2[0] * e2[0] + e2[1] * e2[1] + e2[2] * e2[2];
+        double det = g11 * g22 - g12 * g12;
+        double d1 = uB - uA, d2 = uC - uA;
+        double gperp2 = std::max(0.0, (g22 * d1 * d1 - 2.0 * g12 * d1 * d2 + g11 * d2 * d2) / det);
+        double um1 = 0.5 * (uA + uB), um2 = 0.5 * (uB + uC), um3 = 0.5 * (uC + uA);
+        double p_avg = (0.8 / 3.0) * (std::pow(um1, 2.5) + std::pow(um2, 2.5) + std::pow(um3, 2.5));
+        stress_int += (gperp2 + p_avg) * y_dot_n * area48;
+    };
+
+    double exact_area_48 = 0.0;
+    if (lt == LatticeType::SC) {
+        double ydn = 0.5 * a_lat;
+        exact_area_48 = 6.0 * a_lat * a_lat;
+        for (int j = 0; j < N; ++j) {
+            for (int k = 0; k <= j; ++k) {
+                add_onface_tri({N, j, k}, {N, j + 1, k}, {N, j + 1, k + 1}, ydn);
+                if (k < j) add_onface_tri({N, j, k}, {N, j + 1, k + 1}, {N, j, k + 1}, ydn);
+            }
+        }
+    } else if (lt == LatticeType::FCC) {
+        int m = N / 2;
+        double ydn = 0.5 * a_lat / std::sqrt(2.0);
+        exact_area_48 = 48.0 * 0.5 * std::sqrt(2.0) * (0.25 * a_lat) * (0.25 * a_lat);
+        for (int p = 0; p < m; ++p) {
+            for (int k = 0; k < m - p; ++k) {
+                auto pt = [&](int pp, int kk) -> std::array<int, 3> { return {m + pp, m - pp, kk}; };
+                add_onface_tri(pt(p, k), pt(p + 1, k), pt(p, k + 1), ydn);
+                if (p + k + 1 < m) add_onface_tri(pt(p + 1, k + 1), pt(p + 1, k), pt(p, k + 1), ydn);
+            }
+        }
+    } else {
+        // BCC: square face x = a/2 (0 <= k <= j, j + k <= N/2) + hex face x+y+z = 3a/4
+        int m = N / 2;
+        int q4 = N / 4;
+        double ydn_sq = 0.5 * a_lat;
+        double ydn_hx = 0.75 * a_lat / std::sqrt(3.0);
+        // Exact total surface area of unit-volume truncated octahedron (BCC, a = 2^(1/3)):
+        // 6 square faces and 8 regular hex faces, ALL of equal edge length s = sqrt(2)*a/4
+        double side_hx = std::sqrt(2.0) * a_lat / 4.0;
+        exact_area_48 = (6.0 + 12.0 * std::sqrt(3.0)) * side_hx * side_hx;
+        for (int j = 0; j < m; ++j) {
+            for (int k = 0; k < m; ++k) {
+                if (j == k && j + k + 2 <= m) {
+                    add_onface_tri({N, j, j}, {N, j + 1, j}, {N, j + 1, j + 1}, ydn_sq);
+                } else if (j + k + 1 == m && k + 1 <= j) {
+                    add_onface_tri({N, j, k}, {N, j + 1, k}, {N, j, k + 1}, ydn_sq);
+                } else if (k < j && j + k + 2 <= m) {
+                    add_onface_tri({N, j, k}, {N, j + 1, k}, {N, j, k + 1}, ydn_sq);
+                    add_onface_tri({N, j + 1, k + 1}, {N, j + 1, k}, {N, j, k + 1}, ydn_sq);
+                } else if (k == j && j + k + 1 == m) {
+                    // Corner quarter? Note for N divisible by 4, m is even so j+k+1 is odd != m (unreachable).
+                    std::cerr << "Unexpected BCC square corner case\n";
+                    std::exit(1);
                 }
             }
         }
-    };
-
-    double stress_int = 0.0;
-    double u_min = 1e30, u_max = 0.0;
-    for (const auto& sp : surf_pts) {
-        double wv = 0.0, gx = 0.0, gy = 0.0, gz = 0.0;
-        sample_w_and_grad(sp.x, sp.y, sp.z, wv, gx, gy, gz);
-        double r2 = sp.x * sp.x + sp.y * sp.y + sp.z * sp.z;
-        double u_val = u0_single(r2) + wv;
-        u_min = std::min(u_min, u_val);
-        u_max = std::max(u_max, u_val);
-        // Full grad u = grad u0 + grad w; subtract normal component to get grad_perp u
-        double g0x = -576.0 * sp.x / (r2 * r2 * r2);
-        double g0y = -576.0 * sp.y / (r2 * r2 * r2);
-        double g0z = -576.0 * sp.z / (r2 * r2 * r2);
-        double gux = g0x + gx, guy = g0y + gy, guz = g0z + gz;
-        double gn = gux * sp.nx + guy * sp.ny + guz * sp.nz;
-        double gperp2 = std::max(0.0, gux * gux + guy * guy + guz * guz - gn * gn);
-        stress_int += (gperp2 + 0.8 * std::pow(u_val, 2.5)) * sp.y_dot_n * sp.area48;
+        auto hpt = [&](int pp, int qq) -> std::array<int, 3> { return {N - pp - qq, m + pp, qq}; };
+        // Region 1 (p >= 0): (0,0)-(N/4,0)-(0,N/2)
+        for (int p = 0; p < q4; ++p) {
+            int qtop = m - 2 * p;
+            for (int q = 0; q < qtop - 2; ++q) {
+                add_onface_tri(hpt(p, q), hpt(p + 1, q), hpt(p, q + 1), ydn_hx);
+                add_onface_tri(hpt(p + 1, q + 1), hpt(p, q + 1), hpt(p + 1, q), ydn_hx);
+            }
+            add_onface_tri(hpt(p, qtop - 2), hpt(p + 1, qtop - 2), hpt(p, qtop - 1), ydn_hx);
+            add_onface_tri(hpt(p + 1, qtop - 2), hpt(p, qtop), hpt(p, qtop - 1), ydn_hx);
+        }
+        // Region 2 (p <= 0): (0,0)-(0,N/2)-(-N/4,N/4)
+        for (int rr = 0; rr < q4; ++rr) {
+            int p = -rr;
+            add_onface_tri(hpt(p, rr), hpt(p - 1, rr + 1), hpt(p, rr + 1), ydn_hx);
+            for (int q = rr + 1; q < m - rr - 1; ++q) {
+                add_onface_tri(hpt(p, q), hpt(p - 1, q), hpt(p, q + 1), ydn_hx);
+                add_onface_tri(hpt(p - 1, q + 1), hpt(p - 1, q), hpt(p, q + 1), ydn_hx);
+            }
+            add_onface_tri(hpt(p, m - rr), hpt(p - 1, m - rr - 1), hpt(p, m - rr - 1), ydn_hx);
+        }
+    }
+    if (std::abs(area_check_48 - exact_area_48) / exact_area_48 > 1e-12) {
+        std::cerr << "Face area mismatch for " << name << " N=" << N << ": got " << area_check_48 << " vs " << exact_area_48 << "\n";
+        std::exit(1);
     }
     const double gamma_stress = STRESS_PREF * stress_int;
     const double rel_ds = std::abs(gamma_dual - gamma_stress) / gamma_dual;
@@ -1112,7 +1177,7 @@ int main() {
     // 3. 3D periodic Bravais lattices SC, BCC, FCC
     std::cout << "  \"lattices_3d\": [\n";
     std::vector<Lattice3DResult> res3;
-    int Ns[] = {16, 24, 32, 40};
+    int Ns[] = {16, 24, 32, 40, 48, 56, 64, 80};
     for (LatticeType lt : {LatticeType::SC, LatticeType::BCC, LatticeType::FCC}) {
         for (int N : Ns) {
             res3.push_back(solve_lattice_3d(lt, N));

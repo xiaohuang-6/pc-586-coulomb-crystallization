@@ -10,11 +10,11 @@
       "source": "arXiv:2202.09240v2 (Lewin 2022, Coulomb and Riesz gases)"
     },
     {
-      "calculated_value": "|Theta(1,BCC)-Theta(1,FCC)| = 2.783e-79; Theta(1,BCC)=1.23153626618414785685",
+      "calculated_value": "|Theta(1,BCC)-Theta(1,FCC)| = 2.337e-70; Theta(1,BCC)=1.23153626618414785685",
       "flagged": false,
       "id": "AUD-02",
       "printed_claim": "Theta(1, L_F) = Theta(1, L_B) for unit-covolume FCC and BCC lattices",
-      "rel_diff": 2.783e-79,
+      "rel_diff": 2.337e-70,
       "source": "arXiv:2609.17356v1 (Luo & Wei, 15 Sep 2026, Eq. (1.9))"
     },
     {

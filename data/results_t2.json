@@ -128,8 +128,14 @@
     "P_finite_diff_at_eq": -1.3293803141634086e-06,
     "P_spinodal_min": -0.04987938413880265,
     "a_eq": 2.032470465803271,
+    "a_eq_N200": 2.032480550589025,
+    "a_eq_N600": 2.0324644150230604,
+    "a_eq_drift_300_vs_600": 6.050780210653528e-06,
+    "a_infl_N600": 3.5079824448810406,
+    "a_infl_drift_300_vs_600": 5.082467182226935e-06,
     "a_inflection_spinodal": 3.507987527348223,
-    "binding_energy_E_atom_minus_E_min": 0.20672769319246787
+    "binding_energy_E_atom_minus_E_min": 0.20672769319246787,
+    "scope_note": "Observed single zero-pressure minimum on the scanned interval a in [1.0, 12.0] via float64 bisection (not a rigorous interval enclosure or global uniqueness proof)."
   },
   "isolated_atom_convergence": {
     "E_a16": 0.4545649418937217,
@@ -343,7 +349,7 @@
   "title": "1D Periodic Thomas-Fermi-von Weizsaecker (TFW) Benchmark (Blanc-Le Bris 2002) and Period-Doubling Stability",
   "why_1d_mechanism_fails_in_3d": [
     "In 1D, nuclei are totally ordered and the electrostatic energy decomposes identically across neutral inter-nuclear cells because V'(a_k) = 0 at cell boundaries.",
-    "Unlike unconfined 3D pure TF (Teller 1962), 1D TFW binds: E(a) has a unique zero-pressure minimum a_eq with E''(a_eq) > 0 and kappa_dim > 0, plus a tensile spinodal inflection a_infl above which fixed-density chains dimerize (kappa_dim < 0).",
+    "Unlike unconfined 3D pure TF (Teller 1962), 1D TFW binds: on the scanned interval [1.0, 12.0], E(a) shows a zero-pressure minimum near a_eq with E''(a_eq) > 0 and kappa_dim > 0, plus a tensile spinodal inflection near a_infl above which fixed-density chains dimerize (kappa_dim < 0).",
     "In 3D, Voronoi faces carry nonzero tangential electric fields (grad_perp Phi != 0), coupling adjacent cells non-locally, and geometry optimization over nuclei is non-convex (competing SC, BCC, FCC, HCP structures with O(1e-4) relative energy gaps)."
   ]
 }

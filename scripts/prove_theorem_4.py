@@ -27,6 +27,28 @@ def gamma_inc_upper(a: arb, x: arb) -> arb:
     return x.gamma_upper(a)
 
 
+def _gram_lam_min_lb(basis: list[list[arb]]) -> float:
+    """Rigorous lower bound on lambda_min(B^T B) via 1 / ||(B^T B)^{-1}||_F."""
+    G = [[sum(basis[i][c] * basis[j][c] for c in range(3)) for j in range(3)] for i in range(3)]
+    # Exact 3x3 adjugate / determinant
+    def cof(r: int, c: int) -> arb:
+        rs = [i for i in range(3) if i != r]
+        cs = [j for j in range(3) if j != c]
+        val = G[rs[0]][cs[0]] * G[rs[1]][cs[1]] - G[rs[0]][cs[1]] * G[rs[1]][cs[0]]
+        return val if (r + c) % 2 == 0 else -val
+    det = G[0][0] * cof(0, 0) + G[0][1] * cof(0, 1) + G[0][2] * cof(0, 2)
+    frob2 = arb(0)
+    for i in range(3):
+        for j in range(3):
+            inv_ij = cof(j, i) / det
+            frob2 += inv_ij * inv_ij
+    lam_lb = arb(1) / frob2.sqrt()
+    # Use conservative float lower endpoint of Arb ball
+    out = float(lam_lb) - float(lam_lb.rad())
+    assert out > 0.0, f"Non-positive Gram lambda_min lower bound: {lam_lb}"
+    return out
+
+
 def ewald_epstein_zeta(basis: list[list[arb]], dual_basis: list[list[arb]], s: arb, alpha: arb, R_cut: int, G_cut: int, basis_shifts=None) -> tuple[arb, dict]:
     """Compute unit-covolume (per-particle) Epstein zeta:
       E(L, s) = sum'_{v in L} |v|^(-2s)  (analytic continuation for 0 < s <= 3/2)
@@ -149,13 +171,48 @@ def ewald_epstein_zeta(basis: list[list[arb]], dual_basis: list[list[arb]], s: a
     zero_term = -(alpha**s) / s * arb(M) - (alpha ** (s - arb(3) / arb(2))) / (arb(3) / arb(2) - s) * arb(M)
     total = (zero_term + real_sum + recip_sum) * (pi_a**s) / (s.gamma() * arb(M))
 
-    # Rigorous tail bound check: pi*alpha*min_r_bdy and pi*min_g_bdy/alpha
+    # Rigorous analytic Ewald tail bound via Gram-matrix lambda_min, shell count 24k^2+2 <= 26k^2,
+    # Gamma(a, x) <= 2*x^(a-1)*exp(-x) for x >= max(1, 2*(a-1)), and geometric ratio <= 1/2.
+    def _tail_upper(lat_b: list[list[arb]], a_ord: float, scale_fac: float, n_cut: int, d_max: float) -> float:
+        lam_lb = _gram_lam_min_lb(lat_b)
+        k0 = n_cut + 1
+        rk = math.sqrt(lam_lb) * k0 - d_max
+        rk1 = math.sqrt(lam_lb) * (k0 + 1) - d_max
+        assert rk > 0.0, f"Cutoff n_cut={n_cut} too small for d_max={d_max}"
+        xk = scale_fac * rk * rk
+        xk1 = scale_fac * rk1 * rk1
+        assert xk >= max(1.0, 2.0 * (a_ord - 1.0)), f"Incomplete gamma bound invalid at x={xk}, a={a_ord}"
+        ratio = (((k0 + 1) / k0) ** 2) * math.exp(-(xk1 - xk))
+        assert ratio <= 0.5, f"Geometric tail ratio {ratio} > 0.5 at n_cut={n_cut}"
+        # (pi * r_k^2)^(-a_ord) * 2 * (scale_fac * r_k^2)^(a_ord - 1) * exp(-xk)
+        # where scale_fac = pi * alpha (real) or pi / alpha (recip), so (scale_fac/pi) = alpha (real) or 1/alpha (recip)
+        al_eff = scale_fac / math.pi
+        per_vec = (2.0 * (al_eff ** (a_ord - 1.0)) / (math.pi * rk * rk)) * math.exp(-xk)
+        return 2.0 * (26.0 * k0 * k0) * per_vec
+
+    d_max = 0.0
+    for a in range(M):
+        for b in range(M):
+            d2 = sum(float(basis_shifts[a][c] - basis_shifts[b][c]) ** 2 for c in range(3))
+            d_max = max(d_max, math.sqrt(d2))
+
+    s_f = float(s)
+    sd_f = float(s_dual)
+    al_f = float(alpha)
+    tail_r_sum = (M * M) * _tail_upper(basis, s_f, math.pi * al_f, R_cut, d_max)
+    tail_g_sum = M * _tail_upper(dual_basis, sd_f, math.pi / al_f, G_cut, 0.0)
+    # Explicit upper bound for any terms skipped inside the box with x_arg >= 220 or y_arg >= 220
+    n_box_r = ((2 * R_cut + 1) ** 3) * (M * M)
+    n_box_g = ((2 * G_cut + 1) ** 3) * M
+    skip_r = n_box_r * (2.0 * (al_f ** s_f) / 220.0) * math.exp(-220.0)
+    skip_g = n_box_g * (2.0 * (al_f ** (-sd_f)) / 220.0) * math.exp(-220.0)
+    pref_f = float((pi_a**s) / (s.gamma() * arb(M))) + float(((pi_a**s) / (s.gamma() * arb(M))).rad())
+    err_bound_f = pref_f * (tail_r_sum + tail_g_sum + skip_r + skip_g) * 1.01
+    # Guard against underflow losing nonzero bound in extreme cases
+    err_bound = arb(err_bound_f)
+    total_certified = total + err_bound * arb(0, 1)
     tail_r = float(math.exp(-float(pi_a * alpha * min_r_bdy)))
     tail_g = float(math.exp(-float(pi_a * min_g_bdy / alpha)))
-    # Add rigorous certified conservative error margin to total using union interval
-    # (Gamma(a, x) <= 2 x^(a-1) e^(-x) for x >= max(1, 2|a|); 3D lattice shell count grows ~ R^2)
-    err_bound = arb(max(tail_r, tail_g) * 1e6)
-    total_certified = total + err_bound * arb(0, 1)  # symmetric ball of radius err_bound
     return total_certified, {
         "exp_tail_real": f"{tail_r:.2e}",
         "exp_tail_recip": f"{tail_g:.2e}",
@@ -182,8 +239,13 @@ def theta_value(basis: list[list[arb]], alpha: arb, R_cut: int) -> arb:
                 arg = pi_a * alpha * r2
                 if float(arg) < 220.0:
                     s += (-arg).exp()
-    tail = arb(math.exp(-float(pi_a * alpha * min_r2)) * 1e4)
-    return s + tail * arb(0, 1)
+    lam_lb = _gram_lam_min_lb(basis)
+    k0 = R_cut + 1
+    xk = math.pi * float(alpha) * lam_lb * k0 * k0
+    xk1 = math.pi * float(alpha) * lam_lb * (k0 + 1) * (k0 + 1)
+    assert (((k0 + 1) / k0) ** 2) * math.exp(-(xk1 - xk)) <= 0.5
+    tail_f = (2.0 * (26.0 * k0 * k0) * math.exp(-xk) + ((2 * R_cut + 1) ** 3) * math.exp(-220.0)) * 1.01
+    return s + arb(tail_f) * arb(0, 1)
 
 
 def dual_basis_3d(b: list[list[arb]]) -> list[list[arb]]:
@@ -284,12 +346,16 @@ def main() -> None:
         entry = {}
         for key, s_val, label in exponents:
             alpha = arb("1.0")
-            Rc, Gc = 8, 8
-            if name == "HCP_ideal":
-                Rc, Gc = 10, 10
+            Rc, Gc = 9, 9
+            if name == "BCC":
+                Rc, Gc = 11, 10
+            elif name == "FCC":
+                Rc, Gc = 10, 11
+            elif name == "HCP_ideal":
+                Rc, Gc = 13, 10
                 alpha = arb("0.56")
             elif name == "Diamond":
-                Rc, Gc = 8, 8
+                Rc, Gc = 11, 11
                 alpha = arb("0.62")
             # For s > 3/2, larger alpha converges even faster, alpha=1.0 still gives <1e-65!
             E_val, meta = ewald_epstein_zeta(b, db, s_val, alpha, Rc, Gc, sh)
@@ -312,13 +378,15 @@ def main() -> None:
     E_bcc_sd = arb(table["BCC"]["s_0p75_selfdual"]["E_L_s"])
     E_fcc_sd = arb(table["FCC"]["s_0p75_selfdual"]["E_L_s"])
     sd_diff = abs(E_bcc_sd - E_fcc_sd)
-    assert float(sd_diff) < 1e-55, f"Self-duality violated: {sd_diff}"
+    sd_diff_ub = float(sd_diff) + float(sd_diff.rad())
+    assert sd_diff_ub < 1e-55, f"Self-duality violated: {sd_diff}"
 
-    theta_bcc_1 = theta_value(lats["BCC"][0], arb(1), 8)
-    theta_fcc_1 = theta_value(lats["FCC"][0], arb(1), 8)
-    theta_sc_1 = theta_value(lats["SC"][0], arb(1), 8)
+    theta_bcc_1 = theta_value(lats["BCC"][0], arb(1), 11)
+    theta_fcc_1 = theta_value(lats["FCC"][0], arb(1), 11)
+    theta_sc_1 = theta_value(lats["SC"][0], arb(1), 11)
     theta_sd_diff = abs(theta_bcc_1 - theta_fcc_1)
-    assert float(theta_sd_diff) < 1e-55
+    theta_sd_ub = float(theta_sd_diff) + float(theta_sd_diff.rad())
+    assert theta_sd_ub < 1e-55
 
     # Also verify exact ordering inequalities using certified midpoints & gaps
     def val(name, key):
@@ -337,7 +405,7 @@ def main() -> None:
         for g_str in ["1.60", "1.62", "1.632993161855452", "1.64", "1.66"]:
             b, sh = make_hcp(arb(g_str))
             db = dual_basis_3d(b)
-            ev, _ = ewald_epstein_zeta(b, db, s_val, arb("0.56"), 8, 8, sh)
+            ev, _ = ewald_epstein_zeta(b, db, s_val, arb("0.56"), 10, 8, sh)
             pts.append({"c_over_a": float(g_str), "E_L_s": arb_str(ev, 25)})
         hcp_opt_checks[key] = pts
 
@@ -347,8 +415,8 @@ def main() -> None:
     for g_val in [1.0, 1.05, 1.15, 1.25, 1.35, 1.4142135623730951, 1.5]:
         b = make_bct(arb(str(g_val)))
         db = dual_basis_3d(b)
-        e1, _ = ewald_epstein_zeta(b, db, arb(1) / arb(2), arb("1.0"), 7, 7)
-        e7, _ = ewald_epstein_zeta(b, db, arb(7) / arb(2), arb("1.0"), 7, 7)
+        e1, _ = ewald_epstein_zeta(b, db, arb(1) / arb(2), arb("1.0"), 11, 11)
+        e7, _ = ewald_epstein_zeta(b, db, arb(7) / arb(2), arb("1.0"), 11, 11)
         bain_path.append({"c_over_a_bct": g_val, "E_s0p5": arb_str(e1, 20), "E_s3p5": arb_str(e7, 20)})
 
     # Compute exact gaps
@@ -368,20 +436,21 @@ def main() -> None:
     db_bcc = dual_basis_3d(b_bcc)
     e_ref = val("BCC", "s_0p5_coulomb")
     for al_str in ["0.6", "1.0", "1.4"]:
-        ev, meta = ewald_epstein_zeta(b_bcc, db_bcc, arb(1) / arb(2), arb(al_str), 7, 7)
+        ev, meta = ewald_epstein_zeta(b_bcc, db_bcc, arb(1) / arb(2), arb(al_str), 11, 11)
         alpha_checks.append({"alpha": float(al_str), "diff_from_ref": f"{float(abs(ev - e_ref)):.3e}", "tail_r": meta["exp_tail_real"], "tail_g": meta["exp_tail_recip"]})
 
     # Verify exact Mellin analytic functional equation:
     # pi^(-s) Gamma(s) E(BCC, s) == pi^(-(3/2-s)) Gamma(3/2-s) E(FCC, 3/2-s) at s=1/2 -> s_dual=1!
-    e_fcc_s1, _ = ewald_epstein_zeta(lats["FCC"][0], dual_basis_3d(lats["FCC"][0]), arb(1), arb(1), 8, 8)
+    e_fcc_s1, _ = ewald_epstein_zeta(lats["FCC"][0], dual_basis_3d(lats["FCC"][0]), arb(1), arb(1), 10, 11)
     lhs_fe = (pi_a ** (-arb("0.5"))) * (arb("0.5").gamma()) * val("BCC", "s_0p5_coulomb")
     rhs_fe = (pi_a ** (-arb(1))) * (arb(1).gamma()) * e_fcc_s1
     fe_err = abs(lhs_fe - rhs_fe)
-    assert float(fe_err) < 1e-55, f"Functional eq mismatch: {fe_err}"
+    fe_err_ub = float(fe_err) + float(fe_err.rad())
+    assert fe_err_ub < 1e-55, f"Functional eq mismatch: {fe_err}"
 
     payload = {
         "theorem": "T4",
-        "title": "Certified 60-Digit 3D Epstein Zeta / Madelung Atlas, Self-Duality, and Pairwise Benchmarks",
+        "title": "Rigorous Arb-Enclosed 3D Epstein Zeta / Madelung Atlas, Self-Duality, and Pairwise Benchmarks",
         "credits": [
             "Sarnak & Stroembergsson (2006), Invent. Math. 165, 115-151",
             "Luo & Wei (2026), arXiv:2609.17356v1 (15 Sep 2026): global minimality of FCC (s>3/2) and Theta(alpha, L)",
@@ -398,12 +467,12 @@ def main() -> None:
             "BCC_vs_FCC_coulomb_rel": f"{float(bcc_fcc_coul_rel):.12e}",
             "FCC_vs_HCP_ideal_r7_abs": arb_str(fcc_hcp_r7_abs, 25),
             "FCC_vs_BCC_r7_abs": arb_str(fcc_bcc_r7_abs, 25),
-            "self_duality_2s_1p5_BCC_minus_FCC": f"{float(sd_diff):.3e}",
+            "self_duality_2s_1p5_BCC_minus_FCC": f"{sd_diff_ub:.3e}",
             "theta_1_BCC": arb_str(theta_bcc_1, 60),
             "theta_1_FCC": arb_str(theta_fcc_1, 60),
             "theta_1_SC": arb_str(theta_sc_1, 60),
-            "theta_1_BCC_minus_FCC": f"{float(theta_sd_diff):.3e}",
-            "functional_eq_BCC_0p5_vs_FCC_1_err": f"{float(fe_err):.3e}",
+            "theta_1_BCC_minus_FCC": f"{theta_sd_ub:.3e}",
+            "functional_eq_BCC_0p5_vs_FCC_1_err": f"{fe_err_ub:.3e}",
         },
         "ewald_alpha_invariance": alpha_checks,
         "hcp_ca_scan": hcp_opt_checks,
